@@ -365,9 +365,16 @@ async function onAction(action, el) {
       await copyText(gameUrl(sessionCode));
       break;
 
-    case "start":
-      if (session) await session.start();
+    case "start": {
+      if (!session) return;
+      el.disabled = true;
+      try {
+        await session.start();
+      } finally {
+        el.disabled = false;
+      }
       break;
+    }
 
     case "end-game":
       if (session) await session.endGame();
@@ -485,11 +492,12 @@ async function boot() {
   } catch (e) {
     toast("No se pudo cargar el banco de preguntas");
   }
-  G = await import("./game.js");
+  G = await import("./game.js?v=2");
   notify.init(); // no bloquea el arranque: el SW se registra en segundo plano
   initHome();
   window.addEventListener("hashchange", route);
   route();
+  console.log("Quesitos v2 cargado");
 }
 
 void boot();
