@@ -104,6 +104,7 @@ input[type="text"]:focus { border-color: var(--accent); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: .88rem; color: var(--muted); }
 .check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); }
 .check em { font-style: normal; opacity: .75; }
+.tiny { font-size: .78rem; text-align: center; margin: -6px 0 2px; }
 
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -244,6 +245,9 @@ code { background: var(--bg2); padding: 2px 6px; border-radius: 6px; font-size: 
 .opt.wrong { border-color: var(--bad); background: rgba(239,68,68,.18); }
 .opt.dim { opacity: .5; }
 .wedge-opt { border-color: var(--cat, var(--line)); background: color-mix(in srgb, var(--cat, #334155) 20%, transparent); text-align: center; }
+
+/* --- Acciones del juego ---------------------------------------------------- */
+.game-actions { display: flex; justify-content: center; padding-top: 4px; }
 
 /* --- Feedback -------------------------------------------------------------- */
 #feedback-slot { min-height: 52px; display: flex; align-items: center; justify-content: center; }

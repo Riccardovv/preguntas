@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  newGame, joinGame, startGame, spinCategory, applySpin, applyAnswer,
+  newGame, joinGame, startGame, endGame, spinCategory, applySpin, applyAnswer,
   pickWedge, applyTimeout, rematch, leaveLobby, playerList, missingCategories,
   countWedges, generateCode, CATEGORY_IDS,
   SPIN_MS, QUESTION_MS, PICK_MS, FEEDBACK_MS, SPIN_IDLE_MS, WEDGES_TO_WIN,
@@ -12,10 +12,10 @@ const T0 = 1_000_000;
 // rng determinista: siempre 0.0 salvo que se indique
 const rng0 = () => 0;
 
-function makeGame({ mode = "grupo", players = ["Ana", "Berto"], external = false } = {}) {
+function makeGame({ mode = "grupo", players = ["Ana", "Berto"], external = false, creatorId = "p0" } = {}) {
   let g = newGame({
     code: "TEST42", mode, externalQuestions: external,
-    creatorId: "p0", creatorName: players[0], now: T0,
+    creatorId, creatorName: players[0], now: T0,
   });
   players.slice(1).forEach((name, i) => {
     g = joinGame(g, { playerId: "p" + (i + 1), name });
@@ -63,20 +63,22 @@ test("unirse: errores si está llena o ya empezó; reconexión permitida", () =>
   g = joinGame(g, { playerId: "p3", name: "D" });
   g = joinGame(g, { playerId: "p4", name: "E" });
   assert.throws(() => joinGame(g, { playerId: "p5", name: "F" }), /llena/);
-  g = startGame(g, { now: T0, rng: rng0 });
+  g = startGame(g, { playerId: "p0", now: T0, rng: rng0 });
   assert.throws(() => joinGame(g, { playerId: "p5", name: "F" }), /empezado/);
   // reconectar un jugador existente sí funciona
   const re = joinGame(g, { playerId: "p0", name: "A" });
   assert.equal(playerList(re).length, 5);
 });
 
-test("empezar requiere ≥2 jugadores", () => {
+test("empezar requiere ≥2 jugadores y solo el creador puede empezar", () => {
+  const g = makeGame({ players: ["A", "B"] });
+  assert.throws(() => startGame(g, { playerId: "p1", now: T0, rng: rng0 }), /creador/);
   const solo = newGame({ code: "S", mode: "grupo", externalQuestions: false, creatorId: "p0", creatorName: "Solo", now: T0 });
-  assert.throws(() => startGame(solo, { now: T0 }), /al menos 2/);
+  assert.throws(() => startGame(solo, { playerId: "p0", now: T0 }), /al menos 2/);
 });
 
 test("giro: solo el jugador en turno y una vez; escribe pregunta y deadlines", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   const other = playerList(g).find((p) => p.id !== pid).id;
   assert.throws(() => applySpin(g, { playerId: other, now: T0, categoryId: "arte", isCrown: false, questionId: "x", spinSeed: 1 }), /turno/);
@@ -89,7 +91,7 @@ test("giro: solo el jugador en turno y una vez; escribe pregunta y deadlines", (
 });
 
 test("acierto mantiene turno y suma racha; fallo pasa turno y la resetea", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const first = g.turn.playerId;
   g = playQuestion(g, { correct: true, now: T0 });
   assert.equal(g.turn.playerId, first);
@@ -100,7 +102,7 @@ test("acierto mantiene turno y suma racha; fallo pasa turno y la resetea", () =>
 });
 
 test("3 aciertos seguidos → oportunidad de quesito (wedgePick)", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   g = playQuestion(g, { correct: true, now: T0 });
   g = playQuestion(g, { correct: true, now: T0 + 10000 });
@@ -111,7 +113,7 @@ test("3 aciertos seguidos → oportunidad de quesito (wedgePick)", () => {
 });
 
 test("quesito ganado se añade y se sigue jugando; quesito fallado pasa turno", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   const other = playerList(g).find((p) => p.id !== pid).id;
   // Corona directa → wedgePick
@@ -136,7 +138,7 @@ test("quesito ganado se añade y se sigue jugando; quesito fallado pasa turno", 
 });
 
 test("no se puede elegir un quesito que ya se tiene", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   g.players[pid].wedges = { arte: true };
   g = applySpin(g, { playerId: pid, now: T0, categoryId: null, isCrown: true, spinSeed: 5 });
@@ -147,7 +149,7 @@ test("no se puede elegir un quesito que ya se tiene", () => {
 });
 
 test("timeout en pregunta = fallo; timeout en spin conectado rearma, desconectado pasa", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const first = g.turn.playerId;
   // spin con jugador conectado → rearma
   let g2 = applyTimeout(g, { now: T0 + SPIN_IDLE_MS + 1 });
@@ -167,7 +169,7 @@ test("timeout en pregunta = fallo; timeout en spin conectado rearma, desconectad
 });
 
 test("timeout en wedgePick auto-elige categoría que falte", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   g.players[pid].wedges = { geografia: true, historia: true };
   g = applySpin(g, { playerId: pid, now: T0, categoryId: null, isCrown: true, spinSeed: 7 });
@@ -181,7 +183,7 @@ test("timeout en wedgePick auto-elige categoría que falte", () => {
 });
 
 test("partida completa: 6 quesitos → victoria, y revancha resetea", () => {
-  let g = startGame(makeGame(), { now: T0, rng: rng0 });
+  let g = startGame(makeGame(), { playerId: "p0", now: T0, rng: rng0 });
   const pid = g.turn.playerId;
   let now = T0;
   for (const cat of CATEGORY_IDS) {
@@ -207,7 +209,7 @@ test("partida completa: 6 quesitos → victoria, y revancha resetea", () => {
 
 test("1 vs 1: el turno alterna entre los dos", () => {
   let g = makeGame({ mode: "duo", players: ["Uno", "Dos"] });
-  g = startGame(g, { now: T0, rng: rng0 });
+  g = startGame(g, { playerId: "p0", now: T0, rng: rng0 });
   const [a, b] = playerList(g).map((p) => p.id);
   const first = g.turn.playerId;
   const second = first === a ? b : a;
@@ -215,6 +217,15 @@ test("1 vs 1: el turno alterna entre los dos", () => {
   assert.equal(g.turn.playerId, second);
   g = playQuestion(g, { correct: false, now: T0 + 10000 });
   assert.equal(g.turn.playerId, first);
+});
+
+test("solo el creador puede terminar la partida", () => {
+  let g = makeGame({ players: ["A", "B", "C"] });
+  g = startGame(g, { playerId: "p0", now: T0, rng: rng0 });
+  assert.throws(() => endGame(g, { playerId: "p1" }), /creador/);
+  g = endGame(g, { playerId: "p0" });
+  assert.equal(g.meta.status, "finished");
+  assert.equal(g.meta.winner, null);
 });
 
 test("salir del lobby: reordena y devuelve null si queda vacía", () => {

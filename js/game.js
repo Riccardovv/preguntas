@@ -198,6 +198,8 @@ export function openSession({ code, playerId, onUpdate, onError }) {
 
     rematch: () => tx((cur) => L.rematch(cur, { now: serverNow() })),
 
+    endGame: () => tx((cur) => L.endGame(cur, { playerId, now: serverNow() })),
+
     // Salir del lobby; si la sala queda vacía, se borra (devolver null en la tx)
     leaveLobby: () =>
       tx((cur) => {

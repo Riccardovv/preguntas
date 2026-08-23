@@ -7,6 +7,7 @@ import { loadBank, resolveQuestion } from "./questions.js";
 import * as L from "./game-logic.js";
 import * as UI from "./ui.js";
 import { createWheel } from "./wheel.js";
+import * as notify from "./notifications.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -35,7 +36,8 @@ let myMode = "grupo";
 let lastGame = null;
 let animatingSeed = 0;   // spinSeed de la animación en curso
 let answeredSeq = 0;     // seq del turno en el que ya respondí
-let lastMyTurnSeq = 0;   // para vibrar cuando me toca
+let lastMyTurnSeq = 0;       // para vibrar cuando me toca
+let lastNotifiedSeq = 0;     // para no repetir la notificación del mismo turno
 const wheel = createWheel($("#wheel"));
 
 // --- Utilidades de UI --------------------------------------------------------
@@ -137,8 +139,13 @@ function renderLobby(game) {
   $("#lobby-mode").textContent =
     (game.meta.mode === "duo" ? "Modo 1 vs 1" : "Modo grupo (hasta 5)") +
     (game.meta.externalQuestions ? " · con preguntas externas (EN)" : "");
-  $("#btn-start").disabled = n < 2;
-  $("#btn-start").textContent = n < 2 ? "🚀 Esperando jugadores…" : "🚀 Empezar partida";
+  const imCreator = game.meta.creatorId === store.pid;
+  $("#btn-start").disabled = n < 2 || !imCreator;
+  if (!imCreator) {
+    $("#btn-start").textContent = "🚀 Solo el creador puede empezar";
+  } else {
+    $("#btn-start").textContent = n < 2 ? "🚀 Esperando jugadores…" : "🚀 Empezar partida";
+  }
 }
 
 // --- Partida --------------------------------------------------------------------
@@ -164,6 +171,22 @@ function renderGame(game) {
   }
 
   renderStage(game);
+
+  // Botón de terminar partida: solo el creador
+  const actions = $("#game-actions");
+  if (game.meta.creatorId === myId && game.meta.status === "playing") {
+    actions.innerHTML = `<button class="btn ghost" data-action="end-game">🏁 Terminar partida</button>`;
+    actions.classList.remove("hidden");
+  } else {
+    actions.classList.add("hidden");
+    actions.innerHTML = "";
+  }
+
+  // Notificación de turno (sin repetir)
+  if (isMe && t && t.phase === "spin" && t.seq !== lastNotifiedSeq) {
+    lastNotifiedSeq = t.seq;
+    notify.notify("🧀 Quesitos", "¡Es tu turno! Gira la ruleta");
+  }
 
   const slot = $("#feedback-slot");
   slot.innerHTML = t && t.phase === "feedback" ? UI.feedbackMessage(game, myId) : "";
@@ -278,14 +301,18 @@ setInterval(() => {
 
 function renderFinished(game) {
   show("screen-finished");
-  const winner = game.players[game.meta.winner];
-  const name = winner ? winner.name : "¿?";
-  const me = game.meta.winner === store.pid;
-  $("#winner-title").textContent = me ? "¡Has ganado! 🎉" : `¡${name} gana la partida!`;
-  $("#winner-card").innerHTML = winner
-    ? `${UI.wedgeTokenSVG(winner.wedges, 90)}
-       <p><strong>${UI.escapeHtml(name)}</strong> ha completado los 6 quesitos 🧀</p>`
-    : "";
+  const winner = game.meta.winner ? game.players[game.meta.winner] : null;
+  const title = $("#winner-title");
+  const card = $("#winner-card");
+  if (!winner) {
+    title.textContent = "🏁 Partida terminada";
+    card.innerHTML = "<p>El creador ha finalizado la partida.</p>";
+  } else {
+    const me = game.meta.winner === store.pid;
+    title.textContent = me ? "¡Has ganado! 🎉" : `¡${winner.name} gana la partida!`;
+    card.innerHTML = `${UI.wedgeTokenSVG(winner.wedges, 90)}
+       <p><strong>${UI.escapeHtml(winner.name)}</strong> ha completado los 6 quesitos 🧀</p>`;
+  }
 }
 
 // --- Acciones ---------------------------------------------------------------------
@@ -341,6 +368,25 @@ async function onAction(action, el) {
       if (session) await session.start();
       break;
 
+    case "end-game":
+      if (session) await session.endGame();
+      break;
+
+    case "toggle-notify": {
+      const perm = notify.getPermission();
+      if (perm === "granted") {
+        // No hay API para revocar fácilmente; guiamos al usuario a los ajustes del navegador
+        toast("Para desactivarlas, cambia los permisos del navegador para este sitio.");
+      } else if (perm === "denied") {
+        toast("Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.");
+      } else {
+        const ok = await notify.requestPermission();
+        toast(ok ? "🔔 Avisos activados" : "No se activaron los avisos");
+      }
+      updateNotifyButton();
+      break;
+    }
+
     case "leave-lobby": {
       const s = session;
       location.hash = ""; // route() cierra la sesión y los listeners primero
@@ -389,12 +435,27 @@ async function copyText(text) {
 
 // --- Arranque ----------------------------------------------------------------------
 
+function updateNotifyButton() {
+  const btn = $("#btn-notify");
+  if (!btn) return;
+  if (!notify.isSupported()) {
+    btn.textContent = "🔕 Notificaciones no soportadas";
+    btn.disabled = true;
+    return;
+  }
+  const perm = notify.getPermission();
+  if (perm === "granted") btn.textContent = "🔔 Avisos activados";
+  else if (perm === "denied") btn.textContent = "🔕 Avisos bloqueados";
+  else btn.textContent = "🔕 Activar avisos de turno";
+}
+
 function initHome() {
   const nameInput = $("#input-name");
   nameInput.value = store.name;
   nameInput.addEventListener("input", () => {
     store.name = nameInput.value;
   });
+  updateNotifyButton();
 
   $("#mode-seg").addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
@@ -424,6 +485,7 @@ async function boot() {
     toast("No se pudo cargar el banco de preguntas");
   }
   G = await import("./game.js");
+  await notify.init();
   initHome();
   window.addEventListener("hashchange", route);
   route();

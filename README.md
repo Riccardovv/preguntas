@@ -6,13 +6,17 @@ Webapp móvil de preguntas tipo *Preguntados/Trivial*: partidas de **1 vs 1** o 
 
 1. Escribe tu nombre y **crea una partida** (1 vs 1 o grupo).
 2. Comparte el **enlace** (o el código de 6 letras) por WhatsApp.
-3. Cuando haya al menos 2 jugadores en la sala, alguien pulsa **Empezar**.
+3. Cuando haya al menos 2 jugadores, **solo el creador** puede pulsar **Empezar**.
 4. En tu turno, **gira la ruleta**: caerá una categoría (o la 👑 Corona).
 5. Responde antes de 20 segundos. Si aciertas, **sigues tirando** y tu racha sube.
 6. Cada **3 aciertos seguidos** (o al caer en Corona) eliges una categoría que te falte: si aciertas esa pregunta, **ganas su quesito** 🧀.
 7. Gana el primero que consiga los **6 quesitos**.
+8. El creador puede **terminar la partida** en cualquier momento.
 
 Si un jugador se desconecta, su turno se pasa automáticamente. La partida no depende de que el creador siga conectado.
+
+### Avisos de turno
+En la pantalla de inicio puedes activar **avisos de turno**. Cuando sea tu turno saltará una notificación del navegador. Funcionan mientras la app está abierta o en segundo plano; las notificaciones push con la app completamente cerrada requieren un backend y no están incluidas.
 
 ## Categorías
 

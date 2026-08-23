@@ -93,6 +93,7 @@ export function newGame({ code, mode, externalQuestions, creatorId, creatorName,
       status: "lobby", // lobby | playing | finished
       createdAt: now,
       winner: null,
+      creatorId,
     },
     players: {
       [creatorId]: { name: creatorName, online: true, order: 0, wedges: {} },
@@ -119,9 +120,10 @@ export function joinGame(game, { playerId, name }) {
   return g;
 }
 
-/** Pasa de lobby a juego. Devuelve estado nuevo con el primer turno aleatorio. */
-export function startGame(game, { now, rng = Math.random }) {
+/** Pasa de lobby a juego. Solo el creador puede empezarla. */
+export function startGame(game, { playerId, now, rng = Math.random }) {
   assert(game.meta.status === "lobby", "La partida ya está en curso");
+  assert(game.meta.creatorId === playerId, "Solo el creador puede empezar la partida");
   const players = playerList(game);
   assert(players.length >= 2, "Se necesitan al menos 2 jugadores");
   const g = clone(game);
@@ -383,6 +385,16 @@ export function rematch(game, { now, rng = Math.random }) {
   const first = players[Math.floor(rng() * players.length)];
   const seq = (game.turn && game.turn.seq) || 0;
   g.turn = newTurn(first.id, now, seq + 1);
+  return g;
+}
+
+/** El creador puede terminar la partida en cualquier momento. */
+export function endGame(game, { playerId }) {
+  assert(game.meta.status === "playing", "La partida no está en curso");
+  assert(game.meta.creatorId === playerId, "Solo el creador puede terminar la partida");
+  const g = clone(game);
+  g.meta.status = "finished";
+  g.meta.winner = null;
   return g;
 }
 

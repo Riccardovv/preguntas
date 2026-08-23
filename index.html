@@ -64,6 +64,9 @@
 
         <button id="btn-create" class="btn primary" data-action="create">🎲 Crear partida</button>
 
+        <button id="btn-notify" class="btn ghost" data-action="toggle-notify">🔕 Activar avisos de turno</button>
+        <p class="muted tiny">Los avisos funcionan mientras la app está abierta o en segundo plano.</p>
+
         <div class="divider"><span>o únete a una</span></div>
 
         <div class="join-row">
@@ -105,6 +108,8 @@
         </div>
         <div id="panel"></div>
       </div>
+
+      <div id="game-actions" class="game-actions hidden"></div>
 
       <div id="feedback-slot"></div>
     </section>
