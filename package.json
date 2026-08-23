@@ -1,0 +1,11 @@
+{
+  "name": "quesitos-trivia",
+  "version": "1.0.0",
+  "description": "Trivia multijugador móvil estilo Preguntados, sin anuncios. Frontend estático + Firebase Realtime Database.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check js/game-logic.js && node --check js/questions.js && node --check js/wheel.js && node --check js/game.js && node --check js/firebase-config.js && node --check js/app.js"
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Quesitos · Trivia con amigos</title>
+  <meta name="description" content="Trivia multijugador por turnos con quesitos, sin anuncios. Crea una partida y comparte el enlace." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- Cargando -->
+    <section id="screen-loading" class="screen visible">
+      <div class="logo big">🧀</div>
+      <p class="muted">Cargando…</p>
+    </section>
+
+    <!-- Firebase sin configurar -->
+    <section id="screen-config" class="screen">
+      <div class="logo big">🧀</div>
+      <h1>Quesitos</h1>
+      <div class="card">
+        <h2>⚙️ Falta conectar Firebase</h2>
+        <p>Esta web necesita una base de datos Firebase (gratis, 10 minutos) para sincronizar las partidas.</p>
+        <ol class="steps">
+          <li>Crea un proyecto en <strong>console.firebase.google.com</strong></li>
+          <li>Activa <strong>Realtime Database</strong></li>
+          <li>Pega tu configuración en <code>js/firebase-config.js</code></li>
+          <li>Publica las reglas de <code>database.rules.json</code></li>
+        </ol>
+        <p class="muted">Tienes la guía paso a paso en el <strong>README.md</strong>.</p>
+      </div>
+    </section>
+
+    <!-- Inicio -->
+    <section id="screen-home" class="screen">
+      <div class="logo big">🧀</div>
+      <h1>Quesitos</h1>
+      <p class="tagline">Trivia con amigos, sin anuncios</p>
+
+      <div class="card">
+        <div id="join-notice" class="notice hidden"></div>
+        <label class="field">
+          <span>Tu nombre</span>
+          <input id="input-name" type="text" maxlength="16" placeholder="¿Cómo te llamas?" autocomplete="off" />
+        </label>
+
+        <div class="seg" id="mode-seg">
+          <button data-mode="duo" class="seg-btn">⚔️ 1 vs 1</button>
+          <button data-mode="grupo" class="seg-btn active">👥 Grupo (2-5)</button>
+        </div>
+
+        <label class="check">
+          <input id="check-external" type="checkbox" />
+          <span>Mezclar preguntas externas <em>(en inglés, Open Trivia DB)</em></span>
+        </label>
+
+        <button id="btn-create" class="btn primary" data-action="create">🎲 Crear partida</button>
+
+        <div class="divider"><span>o únete a una</span></div>
+
+        <div class="join-row">
+          <input id="input-code" type="text" maxlength="6" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" />
+          <button id="btn-join" class="btn" data-action="join">Entrar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen">
+      <h1>Sala de espera</h1>
+      <div class="card center">
+        <p class="muted">Comparte este enlace con tus amigos:</p>
+        <div class="code-box" id="lobby-code">······</div>
+        <div class="row">
+          <button class="btn" data-action="share">📤 Compartir</button>
+          <button class="btn ghost" data-action="copy">🔗 Copiar enlace</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Jugadores <span id="lobby-count" class="muted"></span></h2>
+        <ul id="lobby-players" class="players"></ul>
+        <p class="muted" id="lobby-mode"></p>
+      </div>
+      <button id="btn-start" class="btn primary big-btn" data-action="start">🚀 Empezar partida</button>
+      <button class="btn ghost" data-action="leave-lobby">Salir de la sala</button>
+    </section>
+
+    <!-- Partida -->
+    <section id="screen-game" class="screen">
+      <div id="scoreboard" class="scoreboard"></div>
+      <div id="turn-banner" class="turn-banner"></div>
+
+      <div class="stage">
+        <div id="wheel-wrap" class="wheel-wrap hidden">
+          <canvas id="wheel"></canvas>
+          <div class="pointer">▼</div>
+        </div>
+        <div id="panel"></div>
+      </div>
+
+      <div id="feedback-slot"></div>
+    </section>
+
+    <!-- Fin de partida -->
+    <section id="screen-finished" class="screen">
+      <div class="logo big">🏆</div>
+      <h1 id="winner-title">¡Fin de la partida!</h1>
+      <div class="card center" id="winner-card"></div>
+      <button class="btn primary big-btn" data-action="rematch">🔄 Revancha</button>
+      <button class="btn ghost" data-action="exit-home">Volver al inicio</button>
+    </section>
+
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
