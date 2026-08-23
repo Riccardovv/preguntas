@@ -123,7 +123,11 @@ export function joinGame(game, { playerId, name }) {
 /** Pasa de lobby a juego. Solo el creador puede empezarla. */
 export function startGame(game, { playerId, now, rng = Math.random }) {
   assert(game.meta.status === "lobby", "La partida ya está en curso");
-  assert(game.meta.creatorId === playerId, "Solo el creador puede empezar la partida");
+  // Si la partida se creó antes de la versión con creador, permitimos a cualquiera empezar
+  assert(
+    !game.meta.creatorId || game.meta.creatorId === playerId,
+    "Solo el creador puede empezar la partida"
+  );
   const players = playerList(game);
   assert(players.length >= 2, "Se necesitan al menos 2 jugadores");
   const g = clone(game);

@@ -154,7 +154,7 @@ export function openSession({ code, playerId, onUpdate, onError }) {
       return lastGame;
     },
 
-    start: () => tx((cur) => L.startGame(cur, { now: serverNow() })),
+    start: () => tx((cur) => L.startGame(cur, { playerId, now: serverNow() })),
 
     spin: async () => {
       const g = lastGame;

@@ -139,7 +139,8 @@ function renderLobby(game) {
   $("#lobby-mode").textContent =
     (game.meta.mode === "duo" ? "Modo 1 vs 1" : "Modo grupo (hasta 5)") +
     (game.meta.externalQuestions ? " · con preguntas externas (EN)" : "");
-  const imCreator = game.meta.creatorId === store.pid;
+  // Retrocompatibilidad: partidas creadas antes de la versión con creador
+  const imCreator = !game.meta.creatorId || game.meta.creatorId === store.pid;
   $("#btn-start").disabled = n < 2 || !imCreator;
   if (!imCreator) {
     $("#btn-start").textContent = "🚀 Solo el creador puede empezar";
@@ -485,7 +486,7 @@ async function boot() {
     toast("No se pudo cargar el banco de preguntas");
   }
   G = await import("./game.js");
-  await notify.init();
+  notify.init(); // no bloquea el arranque: el SW se registra en segundo plano
   initHome();
   window.addEventListener("hashchange", route);
   route();
