@@ -2,7 +2,7 @@
 // ui.js — Componentes de renderizado (generan HTML). Sin estado propio.
 // ============================================================================
 
-import { CATEGORIES, CATEGORY_BY_ID, playerList, countWedges } from "./game-logic.js";
+import { CATEGORIES, CATEGORY_BY_ID, playerList, countWedges } from "./game-logic.js?v=3";
 
 export function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -83,7 +83,7 @@ export function renderQuestion({ turn, question, disabled = false, feedback = nu
       <div class="qhead">
         ${categoryChip(turn.category)}
         ${isWedge ? '<span class="wedge-tag">🧀 ¡POR QUESITO!</span>' : ""}
-        ${question.external ? '<span class="ext-tag">EN · externa</span>' : ""}
+        ${question.external ? `<span class="ext-tag">${question.translated ? "🌐 Externa traducida" : "EN · externa"}</span>` : ""}
       </div>
       <p class="qtext">${escapeHtml(question.q)}</p>
       ${feedback ? "" : '<div class="timer"><div class="timer-fill" id="timer-fill"></div></div>'}

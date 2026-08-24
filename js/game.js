@@ -8,9 +8,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import {
   getDatabase, ref, get, set, onValue, onDisconnect, runTransaction,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
-import { firebaseConfig } from "./firebase-config.js";
-import * as L from "./game-logic.js";
-import { pickQuestion, resolveCorrectIndex } from "./questions.js";
+import { firebaseConfig } from "./firebase-config.js?v=3";
+import * as L from "./game-logic.js?v=3";
+import { pickQuestion, resolveCorrectIndex } from "./questions.js?v=3";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);

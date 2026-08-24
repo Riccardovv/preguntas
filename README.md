@@ -22,7 +22,7 @@ En la pantalla de inicio puedes activar **avisos de turno**. Cuando sea tu turno
 
 🌍 Geografía · 🏛️ Historia · 🔬 Ciencia y Naturaleza · 🎨 Arte y Literatura · ⚽ Deportes y Ocio · 🎬 Entretenimiento
 
-El banco local trae **180 preguntas en español** (`data/*.json`). Al crear la partida puedes marcar "mezclar preguntas externas" para añadir preguntas de [Open Trivia DB](https://opentdb.com/) *(en inglés, es la única API pública gratuita; no hay equivalente en español)*.
+El banco local trae **180 preguntas en español** (`data/*.json`). Al crear la partida puedes marcar "mezclar preguntas externas" para añadir preguntas de [Open Trivia DB](https://opentdb.com/): se traducen automáticamente al español con [MyMemory](https://mymemory.translated.net/) cuando la cuota lo permite; si no, aparecen en inglés como fallback.
 
 ---
 

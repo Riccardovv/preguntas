@@ -1,6 +1,6 @@
 // ============================================================================
 // questions.js — Acceso a preguntas: banco local en español (data/*.json)
-// y, opcionalmente, Open Trivia DB (en inglés) como fuente externa.
+// y, opcionalmente, Open Trivia DB (en inglés) traducida al español.
 // ============================================================================
 
 const FILES = {
@@ -59,6 +59,32 @@ function decodeHtml(s) {
   return t.value;
 }
 
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Traduce un texto del inglés al español con la API gratuita de MyMemory.
+ * Si falla o se agota la cuota, devuelve el texto original.
+ */
+async function translateText(text) {
+  if (!text) return text;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|es`;
+    const res = await fetch(url, { signal: ctrl.signal });
+    const data = await res.json();
+    if (data.quotaFinished) return text;
+    if (data.responseStatus === 200 && data.responseData?.translatedText) {
+      return decodeHtml(data.responseData.translatedText);
+    }
+  } catch {
+    // fallthrough
+  } finally {
+    clearTimeout(timer);
+  }
+  return text;
+}
+
 async function fetchExternal(categoryId, rng) {
   const cats = OTDB_MAP[categoryId] || [9];
   const cat = cats[Math.floor(rng() * cats.length)];
@@ -73,13 +99,36 @@ async function fetchExternal(categoryId, rng) {
     const data = await res.json();
     const item = data.results && data.results[0];
     if (!item) throw new Error("sin resultados");
-    const correct = decodeHtml(item.correct_answer);
-    const options = [...item.incorrect_answers.map(decodeHtml), correct];
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
+
+    const rawQuestion = decodeHtml(item.question);
+    const rawCorrect = decodeHtml(item.correct_answer);
+    const rawIncorrect = item.incorrect_answers.map(decodeHtml);
+    const pairs = [
+      ...rawIncorrect.map((text) => ({ text, isCorrect: false })),
+      { text: rawCorrect, isCorrect: true },
+    ];
+
+    // Traducimos pregunta y opciones (pequeña pausa entre llamadas para no saturar)
+    const translatedQuestion = await translateText(rawQuestion);
+    for (let i = 0; i < pairs.length; i++) {
+      pairs[i].text = await translateText(pairs[i].text);
+      if (i < pairs.length - 1) await delay(80);
     }
-    return { q: decodeHtml(item.question), options, answer: options.indexOf(correct), external: true };
+
+    // Barajamos manteniendo cuál es la correcta
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+    }
+
+    const translated = translatedQuestion.trim().toLowerCase() !== rawQuestion.trim().toLowerCase();
+    return {
+      q: translatedQuestion,
+      options: pairs.map((p) => p.text),
+      answer: pairs.findIndex((p) => p.isCorrect),
+      external: true,
+      translated,
+    };
   } finally {
     clearTimeout(timer);
   }

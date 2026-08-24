@@ -5,7 +5,7 @@
 // con spinEndsAt (reloj del servidor).
 // ============================================================================
 
-import { CATEGORIES } from "./game-logic.js";
+import { CATEGORIES } from "./game-logic.js?v=3";
 
 const SEGMENTS = [
   ...CATEGORIES.map((c) => ({ id: c.id, label: c.icon, color: c.color })),

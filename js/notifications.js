@@ -13,7 +13,7 @@ export async function init() {
     // Limpiamos cualquier SW antiguo para evitar que sirva caché vieja
     const regs = await navigator.serviceWorker.getRegistrations();
     for (const r of regs) await r.unregister();
-    swRegistration = await navigator.serviceWorker.register("sw.js?v=2");
+    swRegistration = await navigator.serviceWorker.register("sw.js?v=3");
   } catch (err) {
     // Ignoramos errores de SW: las notificaciones seguirán funcionando en foreground
   }

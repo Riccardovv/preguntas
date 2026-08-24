@@ -2,12 +2,12 @@
 // app.js — Orquestación: identidad, pantallas, routing por hash y acciones.
 // ============================================================================
 
-import { isFirebaseConfigured } from "./firebase-config.js";
-import { loadBank, resolveQuestion } from "./questions.js";
-import * as L from "./game-logic.js";
-import * as UI from "./ui.js";
-import { createWheel } from "./wheel.js";
-import * as notify from "./notifications.js";
+import { isFirebaseConfigured } from "./firebase-config.js?v=3";
+import { loadBank, resolveQuestion } from "./questions.js?v=3";
+import * as L from "./game-logic.js?v=3";
+import * as UI from "./ui.js?v=3";
+import { createWheel } from "./wheel.js?v=3";
+import * as notify from "./notifications.js?v=3";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -492,7 +492,7 @@ async function boot() {
   } catch (e) {
     toast("No se pudo cargar el banco de preguntas");
   }
-  G = await import("./game.js?v=2");
+  G = await import("./game.js?v=3");
   notify.init(); // no bloquea el arranque: el SW se registra en segundo plano
   initHome();
   window.addEventListener("hashchange", route);
